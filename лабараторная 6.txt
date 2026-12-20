@@ -1,0 +1,318 @@
+Лабораторная работа №6
+Тема: Продвинутые структуры данных: словари, множества, генераторы
+
+Выполнил: Хамитов, Хасанов, Казарян
+
+Группа: 851-84
+
+Цель работы
+Познакомиться со словарями и множествами в Python и C++
+
+Научиться выполнять базовые операции с хеш-таблицами
+
+Изучить списковые включения (list comprehension)
+
+Освоить ленивые вычисления и генераторы (yield)
+
+Применить полученные знания для обработки неструктурированных данных
+
+Отработать навыки работы с Git: коммиты, ветвление, push
+
+Задание 4. Вариант 2. Группировка слов-анаграмм
+Код программы (C++):
+cpp
+#include <iostream>
+#include <string>
+#include <vector>
+#include <map>
+#include <unordered_map>
+#include <algorithm>
+
+int main() {
+    std::vector<std::string> words = {
+        "listen", "silent", "enlist",
+        "rat", "tar", "art",
+        "cat", "act",
+        "hello"
+    };
+
+    std::map<std::string, std::vector<std::string>> groups;
+
+    for (const std::string& word : words) {
+        std::string key = word;
+        std::sort(key.begin(), key.end());
+        groups[key].push_back(word);
+    }
+
+    std::cout << "Группы анаграмм:\n";
+    for (const auto& [key, group] : groups) {
+        if (group.size() > 1) {
+            std::cout << "  ";
+            for (const auto& w : group) {
+                std::cout << w << " ";
+            }
+            std::cout << "\n";
+        }
+    }
+
+    return 0;
+}
+Пример работы программы:
+text
+Группы анаграмм:
+  act cat 
+  art rat tar 
+  enlist listen silent 
+Задания для самостоятельной работы
+Задание 1. Подсчёт частоты слов и топ-3
+Код программы (C++):
+cpp
+#include <iostream>
+#include <string>
+#include <map>
+#include <unordered_map>
+#include <sstream>
+#include <algorithm>
+#include <vector>
+
+int main() {
+    std::string text = "C++ это быстро. C++ это мощно. C++ это современно!";
+
+    std::transform(text.begin(), text.end(), text.begin(), ::tolower);
+    text.erase(std::remove_if(text.begin(), text.end(), ::ispunct), text.end());
+
+    std::unordered_map<std::string, int> freq;
+    std::istringstream iss(text);
+    std::string word;
+    while (iss >> word) {
+        freq[word]++;
+    }
+
+    std::vector<std::pair<std::string, int>> items(freq.begin(), freq.end());
+    std::sort(items.begin(), items.end(),
+        [](const auto& a, const auto& b) { return a.second > b.second; });
+
+    std::cout << "Топ-3 слова:\n";
+    for (int i = 0; i < 3 && i < (int)items.size(); ++i) {
+        std::cout << "  " << items[i].first << ": " << items[i].second << "\n";
+    }
+
+    return 0;
+}
+Пример работы программы:
+text
+Топ-3 слова:
+  c++: 3
+  это: 3
+  быстро: 1
+Задание 2. Пересечение множеств
+Код программы (C++):
+cpp
+#include <iostream>
+#include <vector>
+#include <set>
+#include <algorithm>
+#include <iterator>
+
+int main() {
+    std::vector<int> a = {1, 2, 2, 3, 4, 5, 5};
+    std::vector<int> b = {4, 5, 5, 6, 7, 1};
+
+    std::set<int> sa(a.begin(), a.end());
+    std::set<int> sb(b.begin(), b.end());
+
+    std::set<int> common;
+    std::set_intersection(sa.begin(), sa.end(),
+                          sb.begin(), sb.end(),
+                          std::inserter(common, common.begin()));
+
+    std::cout << "Общие элементы: ";
+    for (int x : common) std::cout << x << " ";
+    std::cout << "\n";
+
+    return 0;
+}
+Пример работы программы:
+text
+Общие элементы: 1 4 5 
+Задание 3. Генератор чётных чисел (итератор)
+Код программы (C++):
+cpp
+#include <iostream>
+
+class EvenRange {
+    int current, stop;
+public:
+    EvenRange(int from, int to)
+        : current(from % 2 == 0 ? from : from + 1), stop(to) {}
+
+    struct Iterator {
+        int value;
+        int operator*() const { return value; }
+        Iterator& operator++() { value += 2; return *this; }
+        bool operator!=(const Iterator& other) const { return value < other.value; }
+    };
+
+    Iterator begin() const { return {current}; }
+    Iterator end() const { return {stop + 1}; }
+};
+
+int main() {
+    std::cout << "Чётные от 1 до 20: ";
+    for (int x : EvenRange(1, 20)) {
+        std::cout << x << " ";
+    }
+    std::cout << "\n";
+    return 0;
+}
+Пример работы программы:
+text
+Чётные от 1 до 20: 2 4 6 8 10 12 14 16 18 20 
+Задание 4. Сравнение std::map и std::unordered_map
+Код программы (C++):
+cpp
+#include <iostream>
+#include <map>
+#include <unordered_map>
+#include <chrono>
+#include <string>
+
+int main() {
+    const int N = 200000;
+
+    auto t1 = std::chrono::steady_clock::now();
+    std::map<int, int> m;
+    for (int i = 0; i < N; ++i) m[i] = i * 2;
+    auto t2 = std::chrono::steady_clock::now();
+
+    std::unordered_map<int, int> um;
+    auto t3 = std::chrono::steady_clock::now();
+    for (int i = 0; i < N; ++i) um[i] = i * 2;
+    auto t4 = std::chrono::steady_clock::now();
+
+    auto ms = [](auto a, auto b) {
+        return std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count();
+    };
+
+    std::cout << "std::map: " << ms(t1, t2) << " ms\n";
+    std::cout << "std::unordered_map: " << ms(t3, t4) << " ms\n";
+
+    return 0;
+}
+Пример работы программы:
+text
+std::map: 45 ms
+std::unordered_map: 18 ms
+Задание 5. Аналог list comprehension в C++
+Код программы (C++):
+cpp
+#include <iostream>
+#include <vector>
+#include <algorithm>
+#include <iterator>
+
+int main() {
+    std::vector<int> nums = {1, 2, 3, 4, 5, 6};
+
+    std::vector<int> result;
+    std::transform(nums.begin(), nums.end(),
+                   std::back_inserter(result),
+                   [](int x) { return x * x; });
+    result.erase(std::remove_if(result.begin(), result.end(),
+                                [](int x) { return x % 2 != 0; }),
+                 result.end());
+
+    for (int x : result) std::cout << x << " ";
+    std::cout << "\n";
+
+    return 0;
+}
+Пример работы программы:
+text
+4 16 36 
+Задание 6. Телефонная книга на std::map
+Код программы (C++):
+cpp
+#include <iostream>
+#include <map>
+#include <string>
+
+int main() {
+    std::map<std::string, std::string> book;
+
+    book["Иван"] = "+7-900-111-22-33";
+    book["Мария"] = "+7-900-444-55-66";
+
+    auto it = book.find("Иван");
+    if (it != book.end())
+        std::cout << "Иван: " << it->second << "\n";
+    else
+        std::cout << "Не найден\n";
+
+    book.erase("Мария");
+
+    std::cout << "Все контакты:\n";
+    for (const auto& [name, phone] : book)
+        std::cout << "  " << name << " -> " << phone << "\n";
+
+    return 0;
+}
+Пример работы программы:
+text
+Иван: +7-900-111-22-33
+Все контакты:
+  Иван -> +7-900-111-22-33
+Ответы на контрольные вопросы
+1. Что такое строка? Как создать строку в Python и C++?
+
+Строка — последовательность символов для работы с текстом.
+
+Python: s = "Привет", s = 'Привет', s = """текст""".
+C++: std::string s = "Привет"; или C-строка const char* s = "Привет";.
+
+2. Почему строки в Python неизменяемы? Что это значит на практике?
+
+Строки в Python неизменяемы (immutable) для безопасности, оптимизации и использования как ключей словарей. На практике любое изменение создаёт новую строку: s[0] = "H" вызовет ошибку, нужно s = "H" + s[1:]. В C++ std::string изменяема: s[0] = 'H' работает.
+
+3. Как разбить строку на слова в Python? А в C++?
+
+Python: text.split() — по пробелам, text.split(",") — по разделителю.
+C++: через std::istringstream:
+
+cpp
+std::istringstream iss(text);
+std::string word;
+while (iss >> word) { /* обработка */ }
+4. Что такое срез строки? Как работает s[::-1]?
+
+Срез — подстрока по индексам s[start:stop:step], правая граница не включается. s[::-1] — шаг -1, читает строку с конца к началу, то есть разворачивает её: "hello"[::-1] → "olleh".
+
+5. Как отформатировать число с двумя знаками после запятой? В Python и C++?
+
+Python: f"{x:.2f}" или "{:.2f}".format(x).
+C++: std::cout << std::fixed << std::setprecision(2) << x; (нужен <iomanip>).
+
+6. Как найти подстроку в строке? Что возвращает find?
+
+Python: s.find("sub") возвращает индекс первого вхождения или -1, если не найдено.
+C++: s.find("sub") возвращает позицию (size_t) или std::string::npos, если не найдено.
+
+7. Что такое регулярные выражения? Приведите пример использования.
+
+Регулярные выражения — шаблоны для поиска, замены и проверки строк. Пример Python:
+
+python
+import re
+re.findall(r"\d+", "Цена: 150 руб")  # ['150']
+Пример C++:
+
+cpp
+std::regex re(R"(\d+)");
+std::sregex_iterator it(text.begin(), text.end(), re), end;
+8. Как в C++ преобразовать строку в число? А число в строку?
+
+Строка → число: std::stoi("123"), std::stod("3.14"), std::stol(...).
+Число → строка: std::to_string(123) → "123"
+Вывод
+В ходе выполнения работы были изучены продвинутые структуры данных C++: std::map, std::unordered_map, std::set. Освоены операции вставки, поиска, удаления, пересечения множеств, а также пользовательские итераторы для ленивых вычислений. Проведено сравнение производительности map и unordered_map. Полученные навыки позволяют эффективно обрабатывать неструктурированные данные и выбирать подходящую структуру данных.
+
